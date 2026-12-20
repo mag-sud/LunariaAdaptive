@@ -19,9 +19,11 @@ node tests/model.test.js
 
 ## Publikacja za darmo na GitHub Pages
 
-1. Wypchnij repozytorium na GitHuba.
-2. Ustawienia repozytorium, zakładka Pages: źródło „GitHub Actions” (albo gałąź z folderem `web`, jeśli wolisz prościej, przez skopiowanie `web/` do `docs/`).
-3. Aplikacja będzie pod adresem `https://<login>.github.io/LunariaAdaptive/`.
+Workflow `.github/workflows/pages.yml` publikuje folder `web/` automatycznie po każdej zmianie w nim (po przejściu testów modelu).
+
+Jednorazowe włączenie: na GitHubie, Settings, Pages, w polu „Source” wybierz **GitHub Actions**. Potem w zakładce Actions uruchom „Publikacja aplikacji” ręcznie (Run workflow) albo po prostu wypchnij zmianę w `web/`.
+
+Aplikacja będzie pod adresem `https://<login>.github.io/LunariaAdaptive/`.
 
 ## Aktualizacje
 
