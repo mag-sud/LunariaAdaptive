@@ -9,3 +9,8 @@ lunaria_dane.txt.uszkodzony
 
 # edytor
 .vscode/
+
+# Lunaria: nigdy nie wgrywamy danych użytkowniczek ani kopii zapasowych
+lunaria_dane.txt
+lunaria-kopia*.json
+node_modules/

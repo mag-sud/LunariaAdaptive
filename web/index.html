@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lunaria Adaptive</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1e1b38">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lunaria">
+<style>
+  /* Plan: nocny zegar. Jedno odważne miejsce to koło; reszta cicha i neutralna.
+     Cztery kolory faz zwalidowane pod kątem daltonizmu (jasny i ciemny motyw), przy czym nazwa fazy zawsze stoi obok koloru. */
+  :root {
+    color-scheme: light;
+    --bg: #f3f1f9; --card: #ffffff; --ink: #1b1730; --muted: #625c7c; --line: #e4e0f0; --soft: #f0eef8;
+    --mens: #ee7fac; --fol: #257de0; --ovu: #00b894; --lut: #f2a600; --unk: #cdc8e0;
+    --display: 'Syne', 'Trebuchet MS', system-ui, sans-serif;
+    --body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0e0d19; --card: #1a1830; --ink: #ece9f8; --muted: #a29cc0; --line: #2b2845; --soft: #24213b;
+      --mens: #e24d8b; --fol: #338ced; --ovu: #00a888; --lut: #d28e05; --unk: #413d62;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0e0d19; --card: #1a1830; --ink: #ece9f8; --muted: #a29cc0; --line: #2b2845; --soft: #24213b;
+    --mens: #e24d8b; --fol: #338ced; --ovu: #00a888; --lut: #d28e05; --unk: #413d62;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 400 16px/1.5 var(--body); -webkit-text-size-adjust: 100%; }
+  h1, h2 { font-family: var(--display); margin: 0; text-wrap: balance; }
+  h2 { font-size: 15px; letter-spacing: .01em; margin-bottom: 10px; }
+  p { margin: 0; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--fol); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .muted { color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="app">
+<style>
+  .app { max-width: 480px; margin: 0 auto; padding: 16px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 4px; }
+  .brand { font: 700 19px/1 var(--display); letter-spacing: .01em; }
+  .brand span { color: var(--muted); font-weight: 600; }
+  .pill-btn { background: var(--card); color: var(--ink); min-height: 44px; padding: 0 16px; font-size: 14px; cursor: pointer; }
+  .pill { font-size: 12px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 16px; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 16px 6px; margin: 0 -16px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); font-weight: 500; font-size: 14px; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  #sc-note { font-size: 13px; color: var(--muted); padding: 0 2px; }
+</style>
+  <div class="top">
+    <div class="brand">Lunaria <span>Adaptive</span></div>
+    <button class="pill pill-btn" id="open-fridge">Widok lodówki</button>
+  </div>
+  <section aria-label="Dane do przymiarki">
+    <div class="chips" role="group" aria-label="Przykładowe dane">
+      <button class="chip" data-sc="0" aria-pressed="true">Dane demo</button>
+      <button class="chip" data-sc="1" aria-pressed="false">Krótkie cykle</button>
+      <button class="chip" data-sc="2" aria-pressed="false">Nieregularne</button>
+      <button class="chip" data-sc="3" aria-pressed="false">Brak danych</button>
+      <button class="chip" data-sc="4" aria-pressed="false">Moje dane</button>
+    </div>
+    <p id="sc-note">Dane demonstracyjne: 3 cykle: 33, 31 i 34 dni.</p>
+  </section>
+
+<style>
+  .wheel-card { padding: 12px 12px 16px; }
+  .wheel-wrap { position: relative; width: 100%; max-width: 380px; margin: 0 auto; aspect-ratio: 1; }
+  #wheel { width: 100%; height: 100%; display: block; overflow: visible; touch-action: manipulation; }
+  .seg { stroke-width: 3px; stroke-linejoin: round; cursor: pointer; }
+  .p-mens { fill: var(--mens); stroke: var(--mens); }
+  .p-fol { fill: var(--fol); stroke: var(--fol); }
+  .p-ovu { fill: var(--ovu); stroke: var(--ovu); }
+  .p-lut { fill: var(--lut); stroke: var(--lut); }
+  .p-unk { fill: var(--unk); stroke: var(--unk); }
+  .blank { fill: none; stroke: var(--unk); stroke-width: 36px; stroke-dasharray: 2 6; }
+  .seg.cold { opacity: .5; }
+  .seg.today { stroke: var(--ink); stroke-width: 2.5px; opacity: 1; pointer-events: none; }
+  .hatch-line { stroke: var(--ink); stroke-width: 1.4; opacity: .85; }
+  .stress { fill: url(#hatch); stroke: var(--muted); stroke-width: .8px; pointer-events: none; }
+  .dlbl { font: 600 10.5px var(--body); fill: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+  .dlbl.now { fill: var(--ink); }
+  .over { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 3 7; transform-origin: 170px 170px; animation: spin 18s linear infinite; pointer-events: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hub { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; padding: 0 22%; }
+  .hub-k { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .hub-n { font: 700 clamp(52px, 17vw, 68px)/1 var(--display); font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
+  .hub-p { font-weight: 600; font-size: 15px; line-height: 1.25; display: flex; align-items: center; gap: 7px; }
+  .hub-s { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.3; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; flex: 0 0 auto; }
+  .p-mens-bg { background: var(--mens); } .p-fol-bg { background: var(--fol); } .p-ovu-bg { background: var(--ovu); } .p-lut-bg { background: var(--lut); } .p-unk-bg { background: var(--unk); border: 1px solid var(--muted); }
+  .ctrl { margin-top: 14px; }
+  .ctrl-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .ctrl-h output { font-family: var(--display); font-size: 15px; font-variant-numeric: tabular-nums; }
+  .ctrl-row { display: flex; align-items: center; gap: 8px; }
+  .step { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--soft); font-size: 22px; line-height: 1; cursor: pointer; }
+  #day { flex: 1 1 auto; min-width: 0; height: 44px; accent-color: var(--ink); }
+  .hint { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  #notes { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+  #notes p:not(:first-child) { background: var(--soft); border-radius: 14px; padding: 10px 12px; }
+</style>
+  <section class="card wheel-card" aria-label="Koło cyklu">
+    <div class="wheel-wrap">
+      <svg id="wheel" viewBox="0 0 340 340" role="img" aria-label="Koło cyklu z fazami wyliczonymi z historii"></svg>
+      <div class="hub" aria-hidden="true">
+        <div class="hub-k">dzień</div>
+        <div class="hub-n" id="hub-n">1</div>
+        <div class="hub-p" id="hub-p"></div>
+        <div class="hub-s" id="hub-s"></div>
+      </div>
+    </div>
+    <p class="sr" id="sr-sum" aria-live="polite"></p>
+    <div class="ctrl" id="ctrl">
+      <div class="ctrl-h"><label for="day">Który dzień cyklu jest dziś?</label><output for="day" id="day-out">1</output></div>
+      <div class="ctrl-row">
+        <button class="step" id="day-minus" aria-label="Dzień wcześniej">−</button>
+        <input type="range" id="day" min="1" max="40" step="1" value="1">
+        <button class="step" id="day-plus" aria-label="Dzień później">+</button>
+      </div>
+      <p class="hint">Przesuń suwak albo dotknij dnia na kole. W aplikacji dzień policzy się z daty początku cyklu.</p>
+    </div>
+    <div id="notes"></div>
+  </section>
+
+<style>
+  .lg { display: grid; grid-template-columns: 11px 1fr auto; align-items: center; gap: 4px 10px; width: 100%; min-height: 48px; padding: 6px 10px; border: 0; border-radius: 12px; background: transparent; text-align: left; cursor: pointer; }
+  button.lg:disabled { cursor: default; opacity: .6; }
+  .lg.here { background: var(--soft); }
+  .lg-n { font-weight: 600; font-size: 15px; }
+  .lg-d { font-size: 13px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .lg-stress { cursor: default; }
+  .sw-hatch { width: 11px; height: 11px; border-radius: 3px; border: 1px solid var(--muted); background: repeating-linear-gradient(45deg, var(--ink) 0 1.2px, transparent 1.2px 3.5px); }
+  #legend { display: flex; flex-direction: column; gap: 2px; margin: 0 -6px; }
+  #legend-note { font-size: 13px; color: var(--muted); margin-top: 10px; }
+</style>
+  <section class="card" aria-label="Fazy">
+    <h2>Twoje fazy</h2>
+    <div id="legend"></div>
+    <p id="legend-note"></p>
+  </section>
+
+<style>
+  .why { margin: 0 0 10px; padding-left: 18px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+  .calm { font-size: 14px; background: var(--soft); border-radius: 14px; padding: 12px; }
+  .tag { display: block; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  #stress .muted { font-size: 14px; }
+</style>
+  <section class="card" id="stress" aria-label="Stres" aria-live="polite"></section>
+
+<style>
+  .entry-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .entry-h h2 { margin: 0; }
+  .sw { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; min-height: 44px; }
+  .sw input { width: 22px; height: 22px; accent-color: var(--ink); }
+  #entry-fields { margin-top: 10px; display: flex; flex-direction: column; gap: 12px; transition: opacity .2s; }
+  #entry-fields.off { opacity: .55; }
+  .fld-l { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .seg5 { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .opt { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); font-weight: 600; font-size: 15px; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .opt[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+</style>
+  <section class="card" id="sim-card" aria-label="Dzisiejszy wpis">
+    <div class="entry-h">
+      <h2>Dzisiejszy wpis</h2>
+      <label class="sw"><input type="checkbox" id="entry-on"> uwzględnij w kole</label>
+    </div>
+    <p class="hint">Sprawdź, jak koło reaguje, gdy wpiszesz, jak się dziś czujesz.</p>
+    <div id="entry-fields" class="off">
+      <div><div class="fld-l">Energia (1 niska, 5 wysoka)</div>
+        <div class="seg5"><button class="opt" data-e="1" aria-pressed="false">1</button><button class="opt" data-e="2" aria-pressed="false">2</button><button class="opt" data-e="3" aria-pressed="false">3</button><button class="opt" data-e="4" aria-pressed="true">4</button><button class="opt" data-e="5" aria-pressed="false">5</button></div></div>
+      <div><div class="fld-l">Stres (1 niski, 5 wysoki)</div>
+        <div class="seg5"><button class="opt" data-s="1" aria-pressed="false">1</button><button class="opt" data-s="2" aria-pressed="true">2</button><button class="opt" data-s="3" aria-pressed="false">3</button><button class="opt" data-s="4" aria-pressed="false">4</button><button class="opt" data-s="5" aria-pressed="false">5</button></div></div>
+      <div><div class="fld-l">Objawy</div>
+        <div class="seg5"><button class="opt" data-o="brak" aria-pressed="true">brak</button><button class="opt" data-o="skurcze" aria-pressed="false">skurcze</button><button class="opt" data-o="krwawienie" aria-pressed="false">krwawienie</button></div></div>
+    </div>
+  </section>
+
+
+<style>
+  .mine-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .mine-day { font: 700 17px/1.3 var(--display); }
+  .mine .blk { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .mine .blk:first-of-type { margin-top: 10px; padding-top: 0; border-top: 0; }
+  .mine > .msg + h2 { margin-top: 0; }
+  .mine input[type="date"] { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); font: 500 16px var(--body); padding: 0 12px; max-width: 100%; }
+  .mine .row2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+  .btn { min-height: 44px; padding: 0 18px; border-radius: 99px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); font-weight: 600; font-size: 15px; cursor: pointer; }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  .btn.warn { background: transparent; color: var(--ink); border: 2px solid var(--ink); }
+  .cyc { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; border-top: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .cyc:first-child { border-top: 0; }
+  .cyc button { min-height: 44px; padding: 0 10px; border: 0; background: transparent; color: var(--ink); text-decoration: underline; font-size: 14px; cursor: pointer; }
+  .msg { font-size: 14px; font-weight: 500; background: var(--soft); border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; }
+  .msg[hidden] { display: none; }
+  .mine textarea { width: 100%; min-height: 84px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); font: 400 13px/1.4 ui-monospace, monospace; padding: 8px 10px; margin-top: 8px; }
+  .mine summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; font-size: 14px; }
+</style>
+  <section class="card mine" id="mine" hidden aria-label="Moje dane"></section>
+
+<style>
+  #model { margin: 0; display: flex; flex-direction: column; }
+  #model .row { display: grid; grid-template-columns: 38% 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  #model .row:first-child { border-top: 0; padding-top: 0; }
+  #model dt { color: var(--muted); }
+  #model dd { margin: 0; font-weight: 500; }
+  #model small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .src { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 99px; padding: 1px 8px; margin-left: 4px; vertical-align: 1px; }
+  .src.own { background: var(--soft); color: var(--ink); }
+  .src.start { border: 1px dashed var(--muted); color: var(--muted); }
+  .foot { font-size: 12.5px; color: var(--muted); padding: 0 2px; }
+</style>
+  <section class="card" aria-label="Czego nauczył się model">
+    <h2>Czego nauczyła się Lunaria</h2>
+    <dl id="model"></dl>
+  </section>
+  <p class="foot">To narzędzie wellness, a nie metoda antykoncepcji, planowania ciąży ani diagnostyki. Okno owulacji to szacunek z Twojego dziennika. Dane przykładowe nie są wysyłane nigdzie, a Twoje własne zostają tylko w tej przeglądarce.</p>
+</main>
+
+<style>
+  .fridge { position: fixed; inset: 0; z-index: 10; background: var(--bg); overflow-y: auto; display: flex; flex-direction: column; }
+  .fridge[hidden] { display: none; }
+  .fr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .fr-bar .chip { min-height: 44px; }
+  .fr-sp { flex: 1 1 0; }
+  .fr-demo[hidden] { display: none; }
+  .fr-demo { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .fr-demo output { min-width: 2ch; text-align: center; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fr-main { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 22px 20px; max-width: 1100px; width: 100%; margin: 0 auto; }
+  .fr-wheel { position: relative; width: min(78vw, 46vh, 460px); aspect-ratio: 1; flex: 0 0 auto; }
+  .fr-wheel svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .fr-wheel .seg { cursor: default; }
+  .fr-hub { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 20%; pointer-events: none; }
+  .fr-hub .hub-k { font-size: clamp(11px, 2.4vw, 15px); }
+  .fr-hub-p { font: 700 clamp(17px, 4.6vw, 30px)/1.15 var(--display); margin-top: 4px; text-wrap: balance; }
+  .fr-text { text-align: center; max-width: 34em; }
+  .fr-phase { font: 700 clamp(30px, 8vw, 64px)/1.08 var(--display); text-wrap: balance; }
+  .fr-phase .dot { width: .5em; height: .5em; margin-right: .3em; vertical-align: .08em; }
+  .fr-help { font: 500 clamp(21px, 4.8vw, 36px)/1.3 var(--body); margin-top: 14px; text-wrap: pretty; }
+  .fr-k { display: block; font: 600 clamp(12px, 2.4vw, 15px)/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 18px 0 6px; }
+  .fr-k:empty { display: none; }
+  .fr-k:first-child { margin-top: 0; }
+  #fr-editor .fld-l { margin: 6px 0 4px; }
+  .fr-unc { font-size: clamp(15px, 2.6vw, 20px); color: var(--muted); margin-top: 14px; }
+  .fr-why { font-size: clamp(15px, 2.7vw, 20px); line-height: 1.4; color: var(--muted); margin-top: 18px; }
+  .fr-why b { color: var(--ink); font-weight: 600; }
+  .fr-note { margin-top: 20px; padding: 14px 18px; border: 2px solid var(--ink); border-radius: 18px; font: 500 clamp(20px, 4.4vw, 30px)/1.3 var(--body); text-align: left; background: var(--card); }
+  .fr-note .fr-k { margin-top: 0; }
+  .fr-note[hidden], .fr-why[hidden] { display: none; }
+  #fr-notebox { padding: 14px 16px 0; max-width: 640px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  #fr-notebox[hidden] { display: none; }
+  #fr-notebox textarea, #fr-editor textarea { width: 100%; }
+  #note-in { min-height: 76px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 400 16px/1.4 var(--body); padding: 10px 12px; resize: vertical; }
+  .ed-var { margin-top: 10px; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--soft); }
+  .ed-var-h { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .mini { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--ink); text-decoration: underline; font-size: 14px; cursor: pointer; }
+  #fr-editor .ed-row > .chip { margin-top: 10px; }
+  #fr-editor { padding: 0 16px 16px; max-width: 640px; width: 100%; margin: 0 auto; }
+  #fr-editor .ed-row { margin-top: 12px; }
+  #fr-editor label { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  #fr-editor textarea { width: 100%; min-height: 76px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 400 16px/1.4 var(--body); padding: 10px 12px; resize: vertical; }
+  .fr-priv { font-size: 13px; color: var(--muted); padding: 10px 20px 22px; max-width: 640px; margin: 0 auto; text-align: center; }
+  @media (min-width: 820px) and (min-aspect-ratio: 5/4) {
+    .fr-main { flex-direction: row; gap: 56px; }
+    .fr-wheel { width: min(42vw, 72vh, 520px); }
+    .fr-text { text-align: left; }
+    .fr-phase { font-size: clamp(34px, 4.4vw, 56px); }
+    .fr-help { font-size: clamp(20px, 2.3vw, 30px); }
+  }
+</style>
+<section class="fridge" id="fridge" hidden aria-label="Widok lodówki dla domowników">
+  <div class="fr-bar">
+    <button class="chip" id="fr-close">← Wróć</button>
+    <span class="fr-sp"></span>
+    <div class="fr-demo" role="group" aria-label="Podgląd dnia, tylko w prototypie">
+      <span>podgląd (demo)</span>
+      <button class="step" id="fr-minus" aria-label="Dzień wcześniej">−</button>
+      <output id="fr-day">1</output>
+      <button class="step" id="fr-plus" aria-label="Dzień później">+</button>
+    </div>
+    <button class="chip" id="fr-note-btn" aria-pressed="false">Notatka</button>
+    <button class="chip" id="fr-why-btn" aria-pressed="true">Wyjaśnienia</button>
+    <button class="chip" id="fr-edit" aria-pressed="false">Edytuj teksty</button>
+  </div>
+  <div class="fr-main">
+    <div class="fr-wheel">
+      <svg id="fr-svg" viewBox="0 0 340 340" role="img" aria-label="Koło faz cyklu"></svg>
+      <div class="fr-hub" aria-hidden="true"><div class="hub-k">dziś</div><div class="fr-hub-p" id="fr-hub-p"></div></div>
+    </div>
+    <div class="fr-text" aria-live="polite">
+      <p class="fr-phase" id="fr-phase"></p>
+      <p class="fr-help" id="fr-help"></p>
+      <p class="fr-note" id="fr-note"></p>
+      <p class="fr-why" id="fr-why"></p>
+      <p class="fr-unc" id="fr-unc"></p>
+    </div>
+  </div>
+  <div id="fr-notebox" hidden></div>
+  <div id="fr-editor" hidden></div>
+  <p class="fr-priv">Domownicy widzą tylko to, co na tym ekranie: nazwę fazy i krótki opis, który sama napisałaś lub zatwierdziłaś. Nie widzą numeru dnia, objawów, dziennika ani stresu.</p>
+</section>
+
+<script src="model.js"></script>
+<script src="scenarios.js"></script>
+<script src="data.js"></script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+<script src="app.js"></script>
+</body>
+</html>

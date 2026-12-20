@@ -20,6 +20,15 @@ Wiele popularnych narzędzi ślepo zakłada uniwersalny, sztywny model cyklu, sp
 - Tryb demo z przykładowymi danymi, żeby szybko wypróbować program
 - Automatyczny zapis i odczyt danych z pliku, z ochroną przed uszkodzonym zapisem
 
+## Aplikacja na telefon (`web/`)
+
+Rozwinięcie projektu w kierunku prawdziwej aplikacji: model adaptacyjny napisany w JavaScripcie i opakowany w aplikację internetową (PWA). Koło cyklu pokazujące fazę, widok „lodówki” dla domowników, własny dziennik oraz kopia zapasowa. Działa na iPhonie i Androidzie, a po dodaniu do ekranu głównego także bez internetu.
+
+- Dane użytkowniczki zapisują się **tylko w jej przeglądarce**, nic nie jest wysyłane, a czcionki są hostowane lokalnie.
+- Model w `web/` jest rozwiniętą wersją pomysłu z `src/` i **nie używa żadnych stałych liczb**: bez danych niczego nie zgaduje (zamiast tego pokazuje „uczę się Twojego rytmu”), a koniec menstruacji i okno owulacji uczy się z wpisów użytkowniczki. Wersja konsolowa w `src/` pozostaje projektem z zajęć i nie jest jeszcze z nią zsynchronizowana.
+- Testy modelu: `cd web && node tests/model.test.js`. Uruchomienie lokalne i publikacja: [web/README.md](web/README.md).
+- Zasady projektu (adaptacyjność, prywatność): [docs/ZASADY.md](docs/ZASADY.md).
+
 ## Kompilacja i uruchomienie
 
 Wymagania: kompilator obsługujący **C++17** (np. `g++` / MinGW-w64 / MSYS2, Clang lub MSVC).
@@ -152,6 +161,8 @@ Plik `lunaria_dane.txt` jest tekstowy, pola rozdzielone tabulatorami: wiersz `C`
 .
 ├── README.md
 ├── lunaria_uml.png                diagram klas UML
+├── docs/ZASADY.md                 zasady projektu (adaptacyjność, prywatność)
+├── web/                           aplikacja na telefon (PWA)
 └── src/
     ├── main.cpp                   interfejs konsolowy i menu
     ├── FazaCyklu.*                abstrakcyjna klasa bazowa faz
